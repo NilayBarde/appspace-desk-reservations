@@ -27,7 +27,7 @@ export function createApi(fetchFn) {
   }
 
   return {
-    async verifyToken() {
+    async verifySession() {
       const today = new Date().toISOString().slice(0, 10);
       const { status } = await request(
         "GET",

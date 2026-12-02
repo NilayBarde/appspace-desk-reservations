@@ -67,6 +67,15 @@ describe("parseLoginDetails", () => {
   it("throws on malformed value", () => {
     assert.throws(() => parseLoginDetails("not-base64-json!!"), /parse|decode/i);
   });
+
+  it("handles base64url encoding (- and _ chars)", () => {
+    const raw = makeLoginDetails({ session_currentUserId: "u1", session_useremail: "jane@disney.com" })
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=/g, "");
+    const result = parseLoginDetails(raw);
+    assert.equal(result.email, "jane@disney.com");
+  });
 });
 
 describe("extractIdentity", () => {
@@ -82,16 +91,22 @@ describe("extractIdentity", () => {
     assert.equal(result.email, "jane@disney.com");
   });
 
-  it("falls back to the JWT id when loginDetails is missing", () => {
+  it("falls back to the JWT id and an empty email when loginDetails is missing", () => {
     const result = extractIdentity({ jwt }, {});
     assert.equal(result.id, "jwt-id");
-    assert.equal(result.email, undefined);
+    assert.equal(result.email, "");
   });
 
-  it("falls back to the JWT id when loginDetails doesn't parse", () => {
+  it("falls back to the JWT id and an empty email when loginDetails doesn't parse", () => {
     const result = extractIdentity({ jwt }, { loginDetails: "garbage" });
     assert.equal(result.id, "jwt-id");
-    assert.equal(result.email, undefined);
+    assert.equal(result.email, "");
+  });
+
+  it("accepts base64url-encoded loginDetails", () => {
+    const b64url = loginDetails.replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
+    const result = extractIdentity({ jwt }, { loginDetails: b64url });
+    assert.equal(result.email, "jane@disney.com");
   });
 
   it("returns null when there is no JWT in session storage", () => {

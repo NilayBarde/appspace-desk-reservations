@@ -35,7 +35,7 @@ async function init() {
   // Appspace authenticates these requests via its own session cookie.
   const api = createApi(fetch.bind(window));
 
-  const valid = await api.verifyToken();
+  const valid = await api.verifySession();
   if (!valid) {
     alert("Your Appspace session has expired. Please refresh the page to re-login, then try again.");
     return;

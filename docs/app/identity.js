@@ -38,9 +38,10 @@ export function parseSessionJwt(jwtString) {
 // Appspace base64-encodes a small JSON blob here with the signed-in user's
 // email and id (the JWT itself no longer carries an email field).
 export function parseLoginDetails(rawValue) {
+  const b64 = rawValue.replace(/-/g, "+").replace(/_/g, "/");
   let details;
   try {
-    details = JSON.parse(atob(rawValue));
+    details = JSON.parse(atob(b64));
   } catch {
     throw new Error("Failed to parse login details: could not decode");
   }
@@ -73,10 +74,17 @@ export function extractIdentity(sessionStore, localStore) {
     }
   }
 
+  if (!email) {
+    // Surface this loudly: a silently-missing email becomes a silently
+    // dropped `email` key in the attendee object sent to Appspace's API
+    // (JSON.stringify omits undefined properties), which is hard to notice.
+    console.warn("[Desk Reservations] Could not determine user email from localStorage.loginDetails; booking will be created without an attendee email.");
+  }
+
   return {
     id: idFromLoginDetails || fromJwt.id,
     name: fromJwt.name,
-    email,
+    email: email || "",
   };
 }
 
