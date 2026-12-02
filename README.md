@@ -9,7 +9,7 @@ Browser-based desk reservation tool for Appspace. Book months of weekday desk re
 3. **Vacation**: Click the bookmark → select days to cancel → confirm
 4. **Change hours**: Click the bookmark → adjust hours (auto-saves) or use "Edit Times" to bulk-update existing reservations
 
-The bookmarklet reads your Appspace session directly from the browser (same-origin, no tokens leave the page) and books up to 90 days of reservations in one session using a park-and-patch technique.
+The bookmarklet runs same-origin on the Appspace page and relies on Appspace's own session cookie for API auth (nothing to read, store, or refresh) and books up to 90 days of reservations in one session using a park-and-patch technique.
 
 ## Features
 
@@ -23,7 +23,7 @@ The bookmarklet reads your Appspace session directly from the browser (same-orig
 - **No-show warning**: Reminds users to only book days they'll actually attend
 - **Unified layout**: Settings, status, and actions all on one page — auto-saves as you change
 - **Check-in / Rebook**: One-click check-in or rebook for today directly from the main view
-- **Token-safe**: Works within the 20-minute Appspace token TTL — no stored tokens
+- **Cookie-based auth**: Rides Appspace's own session cookie — nothing to store or refresh
 
 ## Setup
 
@@ -56,9 +56,8 @@ The desk lookup maps ~32K desk names to Appspace resource IDs. To regenerate:
 
 ```javascript
 (async () => {
-    const jwt = sessionStorage.jwt;
-    const token = JSON.parse(atob(jwt.split('.')[1])).user.CurrentAccess.Token;
-    
+    // Appspace authenticates same-origin requests via its session cookie —
+    // no token needed, just run this on a disney.cloud.appspace.com tab.
     console.log('Fetching all desks...');
     let all = [];
     let start = 0;
@@ -66,7 +65,7 @@ The desk lookup maps ~32K desk names to Appspace resource IDs. To regenerate:
     while (true) {
         const res = await fetch(
             `https://disney.cloud.appspace.com/api/v3/reservation/resources?start=${start}&limit=1000`,
-            { headers: { 'token': token } }
+            { credentials: 'same-origin' }
         );
         const data = await res.json();
         if (!data.items || !data.size) break;
@@ -106,7 +105,7 @@ appspace-desk-reservations/
 │       ├── ui.js                  # Overlay UI (main, book, cancel, edit times, progress)
 │       ├── api.js                 # Appspace API wrapper
 │       ├── booking-engine.js      # Park-and-patch booking logic
-│       ├── identity.js            # JWT parsing and token extraction
+│       ├── identity.js            # Reads user id/name/email from the Appspace session
 │       ├── preferences.js         # localStorage read/write
 │       ├── desk-search.js         # Desk search and availability parsing
 │       ├── holidays.js            # Company holiday list
@@ -154,9 +153,9 @@ Appspace limits direct reservations to 7 days out. To book further:
 
 This allows booking up to 90 days ahead. The booking loop runs at 400ms per day to avoid rate limits.
 
-### Token Handling
+### Session Handling
 
-The app reads `sessionStorage.jwt` on the Appspace domain — same-origin, no CORS. Tokens have a 20-minute TTL. Booking 90 days takes ~1-2 minutes. If the token expires mid-booking, progress is saved to `localStorage` and resumed on next run.
+API requests run same-origin on the Appspace domain and are authenticated by Appspace's own session cookie — the app never reads or sends a bearer token. It still reads `sessionStorage.jwt` (for the user's display name) and `localStorage.loginDetails` (for the user's id/email), both written by Appspace itself after login. If the session expires mid-booking, progress is saved to `localStorage` and resumed on next run.
 
 ### Holidays
 

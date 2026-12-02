@@ -2,17 +2,15 @@
 const q = new URL(import.meta.url).search;
 const { etToUtc, todayEt, addDays } = await import(`./time.js${q}`);
 
-// tokenSource is the token, or a function returning it. A function is read on
-// every request, so a token Appspace refreshes in the page is picked up mid-run.
-export function createApi(fetchFn, tokenSource) {
-  const getToken = typeof tokenSource === "function" ? tokenSource : () => tokenSource;
-
+// Appspace authenticates these same-origin requests with its session cookie,
+// so no bearer token is needed here — the browser attaches it automatically.
+export function createApi(fetchFn) {
   async function request(method, path, body) {
     const options = {
       method,
+      credentials: "same-origin",
       headers: {
         accept: "application/json",
-        token: getToken(),
         "content-type": "application/json;charset=UTF-8",
         "x-appspace-request-timezone": "America/New_York",
       },
@@ -29,7 +27,7 @@ export function createApi(fetchFn, tokenSource) {
   }
 
   return {
-    async verifyToken() {
+    async verifySession() {
       const today = new Date().toISOString().slice(0, 10);
       const { status } = await request(
         "GET",

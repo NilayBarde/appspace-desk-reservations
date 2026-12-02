@@ -21,28 +21,21 @@ if (open) {
 }
 
 async function init() {
-  const { extractToken, waitForIdentity } = await import(`./identity.js?v=${v}`);
+  const { waitForIdentity } = await import(`./identity.js?v=${v}`);
   const { createApi } = await import(`./api.js?v=${v}`);
   const { createApp } = await import(`./ui.js?v=${v}`);
 
   // Right after login Appspace may not have written the session yet.
-  const identity = await waitForIdentity(sessionStorage);
+  const identity = await waitForIdentity(sessionStorage, localStorage);
   if (!identity) {
     alert("Log into Appspace first, then click this bookmark again.");
     return;
   }
 
-  // Read the session on every request so a token Appspace refreshes in the
-  // background is used; fall back to the one read at open if it can't be parsed.
-  const api = createApi(fetch.bind(window), () => {
-    try {
-      return (extractToken(sessionStorage) || identity).token;
-    } catch {
-      return identity.token;
-    }
-  });
+  // Appspace authenticates these requests via its own session cookie.
+  const api = createApi(fetch.bind(window));
 
-  const valid = await api.verifyToken();
+  const valid = await api.verifySession();
   if (!valid) {
     alert("Your Appspace session has expired. Please refresh the page to re-login, then try again.");
     return;
