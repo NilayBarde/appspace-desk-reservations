@@ -155,7 +155,7 @@ This allows booking up to 90 days ahead. The booking loop runs at 400ms per day 
 
 ### Session Handling
 
-API requests run same-origin on the Appspace domain and are authenticated by Appspace's own session cookie — the app never reads or sends a bearer token. It still reads `sessionStorage.jwt` (for the user's display name) and `localStorage.loginDetails` (for the user's id/email), both written by Appspace itself after login. If the session expires mid-booking, progress is saved to `localStorage` and resumed on next run.
+API requests run same-origin on the Appspace domain and are authenticated by Appspace's own session cookies — the app never reads or sends a bearer token. Mutating requests (POST/PATCH/DELETE) also require a static `x-appspace-csrf: 1` header or Appspace rejects them with a 401 even with valid cookies; the header's value isn't checked, it just needs to be present (forcing a CORS preflight that blocks true cross-site requests). The app still reads `sessionStorage.jwt` (for the user's display name) and `localStorage.loginDetails` (for the user's id/email), both written by Appspace itself after login. If the session expires mid-booking, progress is saved to `localStorage` and resumed on next run.
 
 ### Holidays
 

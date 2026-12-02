@@ -2,8 +2,13 @@
 const q = new URL(import.meta.url).search;
 const { etToUtc, todayEt, addDays } = await import(`./time.js${q}`);
 
-// Appspace authenticates these same-origin requests with its session cookie,
-// so no bearer token is needed here — the browser attaches it automatically.
+// Appspace authenticates these same-origin requests with its session cookies
+// (the browser attaches them automatically) plus a custom header on every
+// request. The header's value isn't checked — Appspace's own frontend always
+// sends "1" — it just has to be present: a plain cross-site form/fetch can't
+// set a custom header without triggering a CORS preflight, which blocks the
+// request for any origin other than Appspace's own. Without it, even a fully
+// authenticated request is rejected with a 401.
 export function createApi(fetchFn) {
   async function request(method, path, body) {
     const options = {
@@ -13,6 +18,7 @@ export function createApi(fetchFn) {
         accept: "application/json",
         "content-type": "application/json;charset=UTF-8",
         "x-appspace-request-timezone": "America/New_York",
+        "x-appspace-csrf": "1",
       },
     };
     if (body) options.body = JSON.stringify(body);
